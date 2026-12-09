@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Simulate the factory so the dashboard has something to show.
 
-Serves factory/dashboard.html from a throwaway directory with fake jobs/ that
+Serves factory/index.html from a throwaway directory with fake jobs/ that
 advance on their own (intake → spec → build → gate → review → approve → merged,
 with failed gates, review rounds and needs-human stops). It never touches the
 real factory/jobs/.
 
 Usage: python3 factory/sim.py [--port 8001] [--interval 3] [--seed N]
-Open:  http://localhost:8001/dashboard.html
+Open:  http://localhost:8001/index.html
 """
 
 import argparse
@@ -168,13 +168,13 @@ def main():
     a = ap.parse_args()
 
     root = Path(tempfile.mkdtemp(prefix="factory-sim-"))
-    (root / "dashboard.html").symlink_to(HERE / "dashboard.html")  # edits show on reload
+    (root / "index.html").symlink_to(HERE / "index.html")  # edits show on reload
     sim = Sim(root, random.Random(a.seed))
     threading.Thread(target=sim.run, args=(a.interval,), daemon=True).start()
 
     handler = functools.partial(Quiet, directory=str(root))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", a.port), handler)
-    print(f"Simulating in {root}\nOpen http://localhost:{a.port}/dashboard.html  (Ctrl-C to stop)")
+    print(f"Simulating in {root}\nOpen http://localhost:{a.port}/index.html  (Ctrl-C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
