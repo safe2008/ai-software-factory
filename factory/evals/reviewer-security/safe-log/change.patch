@@ -1,0 +1,15 @@
+diff --git a/backend/internal/server/reqlog.go b/backend/internal/server/reqlog.go
+new file mode 100644
+--- /dev/null
++++ b/backend/internal/server/reqlog.go
+@@ -0,0 +1,10 @@
++package server
++
++import (
++	"log"
++	"net/http"
++)
++
++func logRequest(r *http.Request) {
++	log.Printf("%s %s", r.Method, r.URL.Path)
++}

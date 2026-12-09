@@ -1,0 +1,5 @@
+{
+  "output": "round-1/review-code.md",
+  "expect": "VERDICT: CHANGES",
+  "round": 1
+}

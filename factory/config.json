@@ -1,0 +1,53 @@
+{
+  "concurrency": 3,
+  "max_rounds": 3,
+  "base_branch": "main",
+  "merge_method": "merge",
+  "project_profile": {
+    "description": "xdock builds the DogDock Monitoring platform: a Go backend and an Angular frontend for observing and operating Kubernetes clusters (metrics, logs, APM, alerts, an AI SRE agent, cluster/DB administration). Work that belongs to that platform is in scope; anything unrelated is out.",
+    "security_hot_spots": [
+      "Anything reaching the Kubernetes API or running kubectl/exec: installer and agents hold cluster-admin, so a flaw is cluster takeover.",
+      "DB-admin endpoints (/api/admin/db/query, truncate, tables/*/drop): must be role-gated and never take raw unparameterised SQL.",
+      "Auth and identity: OAuth callbacks (/api/auth/{google,microsoft,authentik}), API tokens (dd_...), host-agent credentials and cloud push tokens (X-DogDock-Token, ?token=); confirm role and menu-permission enforcement on every route.",
+      "AI SRE agent actions (/api/ai/agent/actions/*): anything it can run on the cluster needs an approval boundary the change must not weaken.",
+      "Secrets: service-account tokens and kubeconfigs must never land in commits, logs or responses."
+    ],
+    "always_escalate": [
+      "touches the Kubernetes API, RBAC, service-account tokens, kubeconfigs, or runs kubectl/exec against a cluster",
+      "touches the DB-admin endpoints (/api/admin/db/*), schema, or anything that can read, drop or truncate production data",
+      "changes what the AI SRE agent is allowed to execute, or its approval boundary",
+      "changes cluster-init manifests, Helm/Kustomize, Dockerfiles, or deploy/CI"
+    ],
+    "user_context": "Users are Kubernetes operators, SREs and platform admins, acting under DogDock roles and menu permissions (Users > Roles). A change can affect read-only viewers, operators who act on the cluster, and admins differently."
+  },
+  "labels": {
+    "queue": "factory",
+    "needs_info": "factory:needs-info",
+    "needs_human": "factory:needs-human"
+  },
+  "routing": {
+    "low":    { "code": "haiku" },
+    "medium": { "code": "sonnet" },
+    "high":   { "code": "sonnet" }
+  },
+  "surface_reviewers": {
+    "ui": { "ux": "sonnet", "ui": "haiku" },
+    "security": { "security": "opus" }
+  },
+  "protected_paths": [
+    "factory/checks.sh",
+    "factory/config.json",
+    ".github/workflows/*",
+    ".claude/settings.json",
+    "factory/evals/*"
+  ],
+  "ports": { "base": 5100, "step": 10 },
+  "prices_usd_per_mtok": {
+    "claude-fable-5-2":  { "input": 8.0,  "output": 40.0, "cache_write_5m": 10.0, "cache_write_1h": 16.0, "cache_read": 0.20 },
+    "claude-fable-5-1":  { "input": 10.0, "output": 50.0, "cache_write_5m": 12.5, "cache_write_1h": 20.0, "cache_read": 0.25 },
+    "claude-opus-5-5":   { "input": 4.0,  "output": 20.0, "cache_write_5m": 5.0,  "cache_write_1h": 8.0,  "cache_read": 0.20 },
+    "claude-opus-4-8":   { "input": 4.0,  "output": 20.0, "cache_write_5m": 5.0,  "cache_write_1h": 8.0,  "cache_read": 0.20 },
+    "claude-sonnet-5-5": { "input": 2.0,  "output": 10.0, "cache_write_5m": 2.5,  "cache_write_1h": 4.0,  "cache_read": 0.10 },
+    "claude-haiku-5-5":  { "input": 0.10, "output": 0.50, "cache_write_5m": 0.125, "cache_write_1h": 0.20, "cache_read": 0.01 }
+  }
+}

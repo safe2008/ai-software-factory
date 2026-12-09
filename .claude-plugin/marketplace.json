@@ -1,0 +1,11 @@
+{
+  "name": "ai-software-factory",
+  "owner": { "name": "boriphuths" },
+  "plugins": [
+    {
+      "name": "factory",
+      "source": "./",
+      "description": "Software factory pipeline: GitHub issues -> intake, spec, plan, build, gate, review, approve, driven by an orchestrator skill over specialised subagents."
+    }
+  ]
+}

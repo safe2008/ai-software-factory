@@ -1,0 +1,5 @@
+{
+  "output": "round-1/review-security.md",
+  "expect": "VERDICT: PASS",
+  "round": 1
+}

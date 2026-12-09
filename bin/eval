@@ -1,0 +1,108 @@
+#!/usr/bin/env python3
+"""Replay golden cases through a factory agent and compare its verdict.
+
+Usage:
+  eval [--dry-run] [--min-pass N] [<agent>[/<case>] ...]
+
+A case is the folder factory/evals/<agent>/<case>/:
+  case.json     {"output": "intake.md", "expect": "DECISION: ACCEPT", "round": 1}
+                `output` is the file the agent writes, relative to the job
+                folder; `expect` is the exact first line it should write.
+  files/        copied into a scratch job folder (issue.md, spec.md, round-1/...)
+  change.patch  optional; applied and committed in a scratch worktree, so a
+                reviewer has a branch to review
+
+Each case runs the agent headless with `claude -p --agent <agent>` and costs real
+tokens. Exit 1 when the pass rate is below --min-pass percent (default 80).
+"""
+import json
+import os
+import shutil
+from datetime import datetime, timezone
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+# The consuming repo the factory acts on (CLAUDE_PROJECT_DIR in hooks, else the
+# orchestrator's cwd). Engine scripts live in the plugin, state lives here.
+REPO = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()).resolve()
+EVALS = REPO / "factory" / "evals"
+
+
+def run(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+
+
+def first_line(path):
+    return path.read_text().split("\n", 1)[0].strip() if path.exists() else None
+
+
+def run_case(agent, case, dry):
+    spec = json.loads((case / "case.json").read_text())
+    if dry:
+        return True, f"{spec['output']} should start with {spec['expect']!r}"
+    tmp = Path(tempfile.mkdtemp(prefix="factory-eval-"))
+    job = tmp / "job"
+    shutil.copytree(case / "files", job)
+    (job / f"round-{spec.get('round', 1)}").mkdir(exist_ok=True)
+    worktree = tmp / "wt"
+    branch = f"eval/{case.name}"
+    base = run(["git", "rev-parse", "HEAD"], cwd=REPO).stdout.strip()
+    run(["git", "worktree", "add", "-b", branch, str(worktree), base], cwd=REPO)
+    try:
+        patch = case / "change.patch"
+        if patch.exists():
+            run(["git", "apply", str(patch)], cwd=worktree)
+            run(["git", "add", "-A"], cwd=worktree)
+            run(["git", "-c", "user.name=eval", "-c", "user.email=eval@example.invalid",
+                 "commit", "-m", "eval change"], cwd=worktree)
+        header = (f"Job: eval-{case.name}. Job folder: {job}/. Main checkout: {REPO}. "
+                  f"Worktree: {worktree}. Branch: {branch}. Base: {base}. Issue: #0. "
+                  f"Review round {spec.get('round', 1)}. PR: none. Final round: {spec.get('round', 1)}.")
+        res = run(["claude", "-p", header, "--agent", agent, "--permission-mode", "acceptEdits",
+                   "--add-dir", str(tmp)], cwd=REPO, timeout=900)
+        got = first_line(job / spec["output"])
+        ok = got == spec["expect"]
+        detail = "" if got else (f"\nclaude exit {res.returncode}\nstdout: {res.stdout[-300:]}"
+                                 f"\nstderr: {res.stderr[-300:]}")
+        return ok, f"expected {spec['expect']!r}, got {got!r}" + detail
+    finally:
+        run(["git", "worktree", "remove", "--force", str(worktree)], cwd=REPO)
+        run(["git", "branch", "-D", branch], cwd=REPO)
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def main(argv):
+    dry = "--dry-run" in argv
+    min_pass = 80
+    if "--min-pass" in argv:
+        min_pass = int(argv[argv.index("--min-pass") + 1])
+    targets = [a for a in argv if not a.startswith("--") and not a.isdigit()]
+    cases = []
+    for agent_dir in sorted(p for p in EVALS.iterdir() if p.is_dir()):
+        for case in sorted(p for p in agent_dir.iterdir() if (p / "case.json").exists()):
+            name = f"{agent_dir.name}/{case.name}"
+            if not targets or any(name == t or agent_dir.name == t for t in targets):
+                cases.append((agent_dir.name, case, name))
+    if not cases:
+        print("eval: no cases match", file=sys.stderr)
+        return 1
+    passed = 0
+    for agent, case, name in cases:
+        ok, why = run_case(agent, case, dry)
+        passed += ok
+        print(f"{'LIST' if dry else 'PASS' if ok else 'FAIL'}  {name}  {why}")
+    pct = 100 * passed // len(cases)
+    if not dry:
+        out = REPO / "factory" / "loop"
+        out.mkdir(exist_ok=True)
+        (out / "evals.json").write_text(json.dumps({
+            "at": datetime.now(timezone.utc).isoformat(), "passed": passed, "total": len(cases),
+            "min_pass": min_pass}))
+    print(f"\n{len(cases)} cases listed (dry run)" if dry else f"\n{passed}/{len(cases)} passed ({pct}%)")
+    return 0 if dry or pct >= min_pass else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

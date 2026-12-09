@@ -1,0 +1,6 @@
+# Factory runtime state — not committed.
+jobs/
+loop/
+retro/*-data.md
+retro/*-proposals.md
+retro/.last

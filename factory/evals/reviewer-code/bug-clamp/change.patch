@@ -1,0 +1,17 @@
+diff --git a/backend/internal/server/clamp.go b/backend/internal/server/clamp.go
+new file mode 100644
+--- /dev/null
++++ b/backend/internal/server/clamp.go
+@@ -0,0 +1,12 @@
++package server
++
++// ClampLimit limits n to 1..100.
++func ClampLimit(n int) int {
++	if n < 1 {
++		return 0
++	}
++	if n > 100 {
++		return 100
++	}
++	return n
++}
