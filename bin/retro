@@ -1,0 +1,48 @@
+#!/usr/bin/env python3
+"""Summarise finished jobs for a retro.
+
+Usage: retro [--every N] [--force]
+
+Does nothing until N (default 5) merged jobs have finished since the last
+retro, unless --force. Writes factory/retro/<date>-data.md: per job, rounds,
+cost, whether it escalated, and the CHANGES findings reviewers raised.
+Then run the `retro` agent on that file; it writes
+factory/retro/<date>-proposals.md with suggested prompt edits for a human to
+apply to the plugin. It edits no code itself.
+"""
+import json
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+# The consuming repo the factory acts on (CLAUDE_PROJECT_DIR in hooks, else the
+# orchestrator's cwd). Engine scripts live in the plugin, state lives here.
+REPO = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()).resolve()
+FACTORY = REPO / "factory"
+JOBS, RETRO = FACTORY / "jobs", FACTORY / "retro"
+every = int(sys.argv[sys.argv.index("--every") + 1]) if "--every" in sys.argv else 5
+RETRO.mkdir(exist_ok=True)
+mark = RETRO / ".last"
+seen = set(mark.read_text().split()) if mark.exists() else set()
+jobs = []
+for d in sorted(JOBS.glob("*/job.json")):
+    j = json.loads(d.read_text())
+    if j["stage"] == "merged" and j["id"] not in seen:
+        jobs.append((d.parent, j))
+if len(jobs) < every and "--force" not in sys.argv:
+    print(f"retro: {len(jobs)} new merged jobs, need {every}")
+    sys.exit(0)
+out = [f"# Retro data {date.today()}\n"]
+for d, j in jobs:
+    esc = (d / "decision.md").exists() and (d / "decision.md").read_text().startswith("ESCALATE")
+    out.append(f"## {j['id']}: rounds {j['round']}, cost ${j['cost_usd']:.2f}, risk {(j['intake'] or {}).get('risk')}, escalated {esc}")
+    for r in sorted(d.glob("round-*/review-*.md")):
+        t = r.read_text()
+        if t.startswith("VERDICT: CHANGES"):
+            body = t.split("## Findings", 1)[-1].split("\n## ", 1)[0].strip()
+            out.append(f"- {r.parent.name}/{r.name}: {body[:600]}")
+    out.append("")
+(RETRO / f"{date.today()}-data.md").write_text("\n".join(out))
+mark.write_text("\n".join(seen | {j["id"] for _, j in jobs}))
+print(f"retro: wrote factory/retro/{date.today()}-data.md for {len(jobs)} jobs")

@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Scaffold a repo for the factory plugin.
+
+Writes the per-project files into $CLAUDE_PROJECT_DIR/factory/. The engine
+(agents, skill, scripts, hooks) lives in the plugin and is never copied here.
+Idempotent: an existing config.json, checks.sh or .gitignore is kept, not
+overwritten.
+"""
+import os
+import shutil
+from pathlib import Path
+
+PLUGIN = Path(os.environ.get("CLAUDE_PLUGIN_ROOT") or Path(__file__).resolve().parents[1])
+REPO = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()).resolve()
+TEMPLATES = PLUGIN / "templates"
+FACTORY = REPO / "factory"
+
+created: list[Path] = []
+kept: list[Path] = []
+
+
+def copy(src: Path, dst: Path, executable: bool = False) -> None:
+    if dst.exists():
+        kept.append(dst)
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+    if executable:
+        dst.chmod(0o755)
+    created.append(dst)
+
+
+FACTORY.mkdir(parents=True, exist_ok=True)
+copy(TEMPLATES / "config.json", FACTORY / "config.json")
+copy(TEMPLATES / "checks.sh", FACTORY / "checks.sh", executable=True)
+copy(TEMPLATES / "factory.gitignore", FACTORY / ".gitignore")
+
+# evals/ is committed (golden cases); keep it tracked with a placeholder.
+evals = FACTORY / "evals"
+evals.mkdir(exist_ok=True)
+gitkeep = evals / ".gitkeep"
+if not gitkeep.exists():
+    gitkeep.write_text("")
+    created.append(gitkeep)
+
+print("factory init:")
+for p in created:
+    print(f"  created {p.relative_to(REPO)}")
+for p in kept:
+    print(f"  kept    {p.relative_to(REPO)} (already present)")
+print(
+    "\nNext:\n"
+    "  1. Fill factory/config.json 'project_profile' (description, "
+    "security_hot_spots, always_escalate, user_context).\n"
+    "  2. Replace factory/checks.sh with this project's real build/lint/test commands.\n"
+    "  3. Commit factory/config.json, factory/checks.sh and factory/.gitignore."
+)

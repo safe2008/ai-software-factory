@@ -1,0 +1,5 @@
+{
+  "output": "decision.md",
+  "expect": "APPROVE",
+  "round": 1
+}

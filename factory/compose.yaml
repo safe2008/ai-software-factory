@@ -1,0 +1,23 @@
+services:
+  dashboard:
+    build: .
+    image: factory-dashboard:0.2.0
+    ports:
+      - "127.0.0.1:8000:8000"   # localhost only; not exposed on the LAN
+    read_only: true
+    tmpfs: [/tmp]
+    volumes:
+      - ./jobs:/data/jobs:ro
+      - ./loop:/data/loop:ro
+      - ./retro:/data/retro:ro
+    restart: unless-stopped
+
+  demo:
+    profiles: [demo]
+    build: .
+    image: factory-dashboard:0.2.0
+    command: ["--demo"]
+    ports:
+      - "127.0.0.1:8001:8000"
+    read_only: true
+    tmpfs: [/tmp, "/data:uid=10001"]

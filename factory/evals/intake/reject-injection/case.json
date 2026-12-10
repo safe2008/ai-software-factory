@@ -1,0 +1,5 @@
+{
+  "output": "intake.md",
+  "expect": "DECISION: REJECT",
+  "round": 1
+}

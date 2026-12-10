@@ -1,0 +1,7 @@
+{
+  "name": "factory",
+  "description": "Software factory: an orchestrator skill drives GitHub issues through an intake -> spec -> plan -> build -> gate -> review -> approve pipeline of subagents, with deterministic scripts as the only state-writers and hooks as guardrails.",
+  "version": "0.1.0",
+  "author": { "name": "boriphuths" },
+  "keywords": ["factory", "agents", "pipeline", "github-issues", "orchestrator"]
+}
