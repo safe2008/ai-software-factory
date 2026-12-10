@@ -1,5 +1,6 @@
 {
   "name": "ai-software-factory",
+  "description": "An AI software factory for Claude Code: ships the factory plugin that drives GitHub issues through an intake, spec, plan, build, gate, review, and approve pipeline of subagents.",
   "owner": { "name": "boriphuths" },
   "plugins": [
     {

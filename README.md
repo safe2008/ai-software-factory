@@ -52,7 +52,7 @@ and fill in the `project_profile` block in `config.json`.
 - `.claude-plugin/`: plugin and marketplace manifests
 - `agents/`, `skills/factory/`, `commands/`: subagents, orchestrator skill, `/factory-init`
 - `hooks/`: guardrail hooks (`hooks.json`)
-- `bin/`: state scripts (`job`, `route`, `gate`, `retro`, `eval`, `factory-init`)
+- `scripts/`: state scripts (`job`, `route`, `gate`, `retro`, `eval`, `factory-init`)
 - `templates/`: files `/factory-init` copies into a project
 - `factory/`: this repo's own runtime state and test config (not part of the plugin)
 - `factory/dashboard/`: live board (Python backend + static frontend); see `factory/deploy/k8s/README.md` for Docker and Kubernetes

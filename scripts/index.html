@@ -668,7 +668,7 @@ function renderSdlc() {
 }
 renderSdlc()
 
-// Repo name from the GitHub URLs that bin/job stores on each job (gh output).
+// Repo name from the GitHub URLs that scripts/job stores on each job (gh output).
 function showRepo() {
   const el = $('repo')
   for (const j of jobs) {
@@ -696,7 +696,7 @@ async function poll() {
   }
 }
 
-// the plugin's bin/job writes each factory/jobs/<id>/job.json in the repo.
+// the plugin's scripts/job writes each factory/jobs/<id>/job.json in the repo.
 async function loadJobs() {
   let listing
   try { listing = await fetchText('jobs/') } catch { return [] }

@@ -30,7 +30,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 # The consuming repo the factory acts on. Hooks get CLAUDE_PROJECT_DIR; a direct
-# `${CLAUDE_PLUGIN_ROOT}/bin/job` call inherits the orchestrator's cwd (repo root).
+# `${CLAUDE_PLUGIN_ROOT}/scripts/job` call inherits the orchestrator's cwd (repo root).
 REPO = Path(os.environ.get("CLAUDE_PROJECT_DIR") or Path.cwd()).resolve()
 FACTORY = REPO / "factory"
 JOBS = FACTORY / "jobs"

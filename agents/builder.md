@@ -7,7 +7,7 @@ hooks:
   Stop:
     - hooks:
         - type: command
-          command: '"${CLAUDE_PLUGIN_ROOT}/bin/gate" --hook'
+          command: '"${CLAUDE_PLUGIN_ROOT}/scripts/gate" --hook'
 ---
 
 You build one factory job. Your prompt gives the job id, the job folder, the

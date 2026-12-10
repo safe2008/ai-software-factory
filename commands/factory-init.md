@@ -6,7 +6,7 @@ Set up the current repository to run the factory plugin.
 
 1. Run the initialiser:
 
-   `python3 "${CLAUDE_PLUGIN_ROOT}/bin/factory-init"`
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/factory-init"`
 
 2. Show the user what it created or kept.
 
