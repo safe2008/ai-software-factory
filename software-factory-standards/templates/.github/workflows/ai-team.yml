@@ -1,0 +1,56 @@
+name: AI Development Team
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Issue number with an approved contract"
+        required: true
+        type: number
+
+# One active run at a time: serializes this workflow's repository writes.
+concurrency:
+  group: ai-development-team
+  cancel-in-progress: false
+
+jobs:
+  develop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30          # bounds runner time
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # TODO: add the project's runtime and service setup found in preflight.
+
+      - name: Require an approved contract
+        run: |
+          f="docs/work-items/issue-${{ inputs.issue }}.md"
+          test -f "$f" || { echo "Missing $f"; exit 1; }
+          grep -q '^Status: APPROVED' "$f" || { echo "$f is not APPROVED"; exit 1; }
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          # Store the key as a repository secret. Never commit it.
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Follow docs/agent-workflow.md for issue #${{ inputs.issue }}.
+            Stop if its approved contract is missing.
+            Recover from existing checkpoints when available.
+            Allow at most two repair cycles, then report blockers.
+            Create or update a draft PR only after verification. Never merge.
+          claude_args: |
+            --agent architect
+            --model claude-opus-5-5
+            --effort medium
+            --max-turns 80
+            --max-budget-usd 10
+            --allowedTools Agent,Read,Grep,Glob,Write,Edit,Bash
