@@ -1,3 +1,6 @@
 .memsearch/
 __pycache__/
 .pytest_cache/
+
+# Factory job worktrees (scripts/job creates them here).
+.worktrees/

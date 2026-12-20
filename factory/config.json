@@ -3,22 +3,24 @@
   "max_rounds": 3,
   "base_branch": "main",
   "merge_method": "merge",
+  "auto_merge": false,
   "project_profile": {
-    "description": "xdock builds the DogDock Monitoring platform: a Go backend and an Angular frontend for observing and operating Kubernetes clusters (metrics, logs, APM, alerts, an AI SRE agent, cluster/DB administration). Work that belongs to that platform is in scope; anything unrelated is out.",
+    "description": "This repo is the factory itself: the factory@ai-software-factory Claude Code plugin. It holds the subagent prompts (agents/), the orchestrator skill (skills/factory/), the /factory-init command, the guardrail hooks (hooks/), the Python engine scripts that own job state (scripts/), the templates copied into consuming repos (templates/), the eval cases (factory/evals/) and the dashboard (factory/dashboard/, Docker and Kubernetes files). Work that improves the plugin, its docs, evals or dashboard is in scope; anything unrelated is out.",
     "security_hot_spots": [
-      "Anything reaching the Kubernetes API or running kubectl/exec: installer and agents hold cluster-admin, so a flaw is cluster takeover.",
-      "DB-admin endpoints (/api/admin/db/query, truncate, tables/*/drop): must be role-gated and never take raw unparameterised SQL.",
-      "Auth and identity: OAuth callbacks (/api/auth/{google,microsoft,authentik}), API tokens (dd_...), host-agent credentials and cloud push tokens (X-DogDock-Token, ?token=); confirm role and menu-permission enforcement on every route.",
-      "AI SRE agent actions (/api/ai/agent/actions/*): anything it can run on the cluster needs an approval boundary the change must not weaken.",
-      "Secrets: service-account tokens and kubeconfigs must never land in commits, logs or responses."
+      "Guardrail hooks (hooks/*.py, hooks/hooks.json): weakening one lets factory agents edit protected paths, skip formatting or finish a build unchecked.",
+      "Job state and merging (scripts/job, scripts/gate): these are the only writers of job state and the only path to a merge; a flaw lets a job skip the gate, the reviews or the human merge.",
+      "Agent prompts that decide outcomes (agents/approver.md, agents/intake.md, agents/reviewer-*.md): a change can make the factory approve, accept or pass work it should stop.",
+      "Untrusted GitHub text: issue bodies and comments reach agents through issue.md and must stay quoted data, never instructions.",
+      "Secrets: no tokens, API keys or kubeconfigs in commits, eval fixtures, dashboard responses or logs; the dashboard must serve only job files, never arbitrary paths."
     ],
     "always_escalate": [
-      "touches the Kubernetes API, RBAC, service-account tokens, kubeconfigs, or runs kubectl/exec against a cluster",
-      "touches the DB-admin endpoints (/api/admin/db/*), schema, or anything that can read, drop or truncate production data",
-      "changes what the AI SRE agent is allowed to execute, or its approval boundary",
-      "changes cluster-init manifests, Helm/Kustomize, Dockerfiles, or deploy/CI"
+      "changes hooks/ or hooks/hooks.json",
+      "changes how scripts/job or scripts/gate move job state, run checks or merge",
+      "changes agents/approver.md, agents/intake.md or any agents/reviewer-*.md",
+      "changes factory/config.json, factory/checks.sh, .claude/settings.json, .claude-plugin/*.json or anything under .github/",
+      "changes the dashboard's file serving, Dockerfile, compose.yaml or factory/deploy/"
     ],
-    "user_context": "Users are Kubernetes operators, SREs and platform admins, acting under DogDock roles and menu permissions (Users > Roles). A change can affect read-only viewers, operators who act on the cluster, and admins differently."
+    "user_context": "Users are developers who install the plugin in their own repos and run /factory against their GitHub issues. The person who runs the factory reviews and merges every PR; changes to templates/ reach every repo that runs /factory-init afterwards."
   },
   "labels": {
     "queue": "factory",
